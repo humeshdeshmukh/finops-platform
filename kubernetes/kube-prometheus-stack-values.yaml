@@ -1,0 +1,68 @@
+prometheus:
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+grafana:
+  adminPassword: admin
+  service:
+    type: NodePort
+    nodePort: 32000
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      access: proxy
+      url: http://loki.observability.svc.cluster.local:3100
+      jsonData:
+        maxLines: 1000
+    - name: Tempo
+      type: tempo
+      access: proxy
+      url: http://tempo.observability.svc.cluster.local:3200
+      jsonData:
+        httpMethod: GET
+        nodeGraph:
+          enabled: true
+        serviceMap:
+          datasourceUid: prometheus
+        tracesToLogsV2:
+          datasourceUid: loki
+          spanStartTimeShift: '1h'
+          spanEndTimeShift: '1h'
+          tags: 
+            - key: 'service.name'
+              value: 'service_name'
+            - key: 'k8s.pod.name'
+              value: 'pod'
+            - key: 'k8s.namespace.name'
+              value: 'namespace'
+          filterByTraceId: true
+          filterBySpanId: false
+        tracesToProfiles:
+          enabled: false
+        lokiSearch:
+          datasourceUid: loki
+
+alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      group_by: ['alertname', 'namespace']
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      receiver: 'null'
+      routes:
+        - matchers:
+            - alertname =~ "CPU.*|Memory.*|HTTP.*"
+          receiver: 'null'
+    receivers:
+      - name: 'null'

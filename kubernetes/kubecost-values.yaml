@@ -1,0 +1,46 @@
+# Lightweight Helm configuration for Kubecost on Minikube
+
+global:
+  clusterId: "minikube-cluster"
+
+# Configure persistent storage limits to fit small clusters
+persistentVolume:
+  enabled: true
+  size: 2Gi
+  storageClass: "standard"
+
+# Configure bundled Prometheus to be lightweight
+prometheus:
+  enabled: true
+  server:
+    persistentVolume:
+      enabled: true
+      size: 2Gi
+      storageClass: "standard"
+    resources:
+      limits:
+        cpu: 500m
+        memory: 1024Mi
+      requests:
+        cpu: 100m
+        memory: 256Mi
+  
+  # Disable persistent storage for components that do not require it for this lab
+  alertmanager:
+    persistentVolume:
+      enabled: false
+  pushgateway:
+    persistentVolume:
+      enabled: false
+
+# Disable network costs and ingress controller for simplification
+networkCosts:
+  enabled: false
+
+ingress:
+  enabled: false
+
+# General config
+kubecostProductConfigs:
+  clusterName: minikube-finops
+  clusterId: "minikube-cluster"
